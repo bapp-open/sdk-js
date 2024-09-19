@@ -1,4 +1,4 @@
-# bapp-auto-api-client-ts
+# @bapp/auto-api-client
 
 Generic API to request data from and trigger actions in the Bapp API.
 
@@ -8,6 +8,16 @@ Generic API to request data from and trigger actions in the Bapp API.
 - [ ] Tree shaking
 - [ ] Generate Zod schemas for client-side validation
 - [ ] Type inference based on content type
+
+## Installation
+
+```sh
+npm install @bapp/auto-api-client axios
+
+yarn add @bapp/auto-api-client axios
+
+pnpm add @bapp/auto-api-client axios
+```
 
 ## Example usage
 
