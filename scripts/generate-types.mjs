@@ -26,17 +26,17 @@ const generateHostSchema = async (host) => {
     host,
     {
       properties: {
-        contentType: {
+        ContentType: {
           type: "string",
           enum: Object.keys(hostSchema.content_types),
         },
 
-        taskCode: {
+        TaskCode: {
           type: "string",
           enum: Object.keys(hostSchema.tasks),
         },
       },
-      required: ["contentType", "taskCode"],
+      required: ["ContentType", "TaskCode"],
     },
   ];
 };
@@ -47,17 +47,43 @@ const init = async () => {
   );
 
   const fullSchema = hostSchemas.reduce(
-    (fullSchema, [host, hostSchema]) => ({
-      ...fullSchema,
-      properties: {
-        ...fullSchema.properties,
+    (fullSchema, [host, hostSchema]) => {
+      fullSchema.properties.types.properties = {
+        ...fullSchema.properties.types.properties,
         [host]: hostSchema,
-      },
-      required: [...fullSchema.required, host],
-    }),
+      };
+      fullSchema.properties.types.required = [
+        ...fullSchema.properties.types.required,
+        host,
+      ];
+
+      return fullSchema;
+    },
     {
-      properties: {},
-      required: [],
+      properties: {
+        Host: {
+          type: "string",
+          enum: HOSTS,
+        },
+
+        types: {
+          properties: {},
+          additionalProperties: {
+            properties: {
+              ContentType: {
+                type: "string",
+              },
+
+              TaskCode: {
+                type: "string",
+              },
+            },
+            required: ["ContentType", "TaskCode"],
+          },
+          required: [],
+        },
+      },
+      required: ["Host", "types"],
     }
   );
 

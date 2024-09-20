@@ -1,7 +1,17 @@
-import axios, { Axios, AxiosRequestConfig, Method } from "axios";
+import axios, {
+  Axios,
+  AxiosRequestConfig,
+  CreateAxiosDefaults,
+  Method,
+} from "axios";
 
-type BappApiOptions = {
-  axiosInstance?: Axios;
+import type { Mapping } from "./types";
+
+type HostString = Mapping["Host"] | string;
+
+type BappApiOptions<THost extends HostString> = {
+  host?: THost;
+  axiosConfig?: CreateAxiosDefaults;
 };
 
 type BappApiMethodOptions = {
@@ -9,17 +19,20 @@ type BappApiMethodOptions = {
   axiosOptions?: AxiosRequestConfig;
 };
 
-export class BappApi {
+export class BappApi<
+  THost extends HostString = "https://api.bapp.ro/auto-api/",
+> {
+  _host: HostString;
   axiosInstance: Axios;
 
-  constructor(options: BappApiOptions = {}) {
-    const { axiosInstance } = options;
+  constructor(options: BappApiOptions<THost> = {}) {
+    const { host = "https://api.bapp.ro/auto-api/", axiosConfig } = options;
 
-    this.axiosInstance =
-      axiosInstance ??
-      axios.create({
-        baseURL: "https://api.bapp.ro/auto-api",
-      });
+    this._host = host;
+    this.axiosInstance = axios.create({
+      ...axiosConfig,
+      baseURL: host,
+    });
   }
 
   async _makeRequest(
@@ -36,7 +49,10 @@ export class BappApi {
     return res.data;
   }
 
-  listEntity(contentType: string, options: BappApiMethodOptions = {}) {
+  listEntity(
+    contentType: Mapping["types"][THost]["ContentType"],
+    options: BappApiMethodOptions = {}
+  ) {
     const { filter, axiosOptions } = options;
 
     return this._makeRequest("GET", `/content-type/${contentType}/`, {
@@ -46,7 +62,7 @@ export class BappApi {
   }
 
   getEntity(
-    contentType: string,
+    contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     options: BappApiMethodOptions = {}
   ) {
@@ -59,7 +75,7 @@ export class BappApi {
   }
 
   createEntity(
-    contentType: string,
+    contentType: Mapping["types"][THost]["ContentType"],
     body: unknown,
     options: BappApiMethodOptions = {}
   ) {
@@ -73,7 +89,7 @@ export class BappApi {
   }
 
   updateEntity(
-    contentType: string,
+    contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     body: unknown,
     options: BappApiMethodOptions = {}
@@ -88,7 +104,7 @@ export class BappApi {
   }
 
   updatePartialEntity(
-    contentType: string,
+    contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     body: unknown,
     options: BappApiMethodOptions = {}
@@ -103,7 +119,7 @@ export class BappApi {
   }
 
   deleteEntity(
-    contentType: string,
+    contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     options: BappApiMethodOptions = {}
   ) {
@@ -121,7 +137,10 @@ export class BappApi {
     return this._makeRequest("get", "/tasks", axiosOptions);
   }
 
-  detailTask(code: string, options: BappApiMethodOptions = {}) {
+  detailTask(
+    code: Mapping["types"][THost]["TaskCode"],
+    options: BappApiMethodOptions = {}
+  ) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/tasks", {
@@ -130,7 +149,11 @@ export class BappApi {
     });
   }
 
-  runTask(code: string, payload: unknown, options: BappApiMethodOptions = {}) {
+  runTask(
+    code: Mapping["types"][THost]["TaskCode"],
+    payload: unknown,
+    options: BappApiMethodOptions = {}
+  ) {
     const { axiosOptions } = options;
 
     return this._makeRequest("post", "/tasks", {
