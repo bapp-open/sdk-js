@@ -1,4 +1,4 @@
-import axios, { Axios, AxiosRequestConfig } from "axios";
+import axios, { Axios, AxiosRequestConfig, Method } from "axios";
 
 type BappApiOptions = {
   axiosInstance?: Axios;
@@ -22,10 +22,24 @@ export class BappApi {
       });
   }
 
+  async _makeRequest(
+    method: Method,
+    url: string,
+    config: AxiosRequestConfig = {}
+  ) {
+    const res = await this.axiosInstance.request({
+      ...config,
+      method,
+      url,
+    });
+
+    return res.data;
+  }
+
   listEntity(contentType: string, options: BappApiMethodOptions = {}) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.get(`/content-type/${contentType}/`, {
+    return this._makeRequest("GET", `/content-type/${contentType}/`, {
       ...axiosOptions,
       params: filter,
     });
@@ -38,7 +52,7 @@ export class BappApi {
   ) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.get(`/content-type/${contentType}/${id}/`, {
+    return this._makeRequest("get", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
       params: filter,
     });
@@ -46,47 +60,46 @@ export class BappApi {
 
   createEntity(
     contentType: string,
-    body: FormData,
+    body: unknown,
     options: BappApiMethodOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.post(`/content-type/${contentType}/`, body, {
+    return this._makeRequest("post", `/content-type/${contentType}/`, {
       ...axiosOptions,
       params: filter,
+      data: body,
     });
   }
 
   updateEntity(
     contentType: string,
     id: string,
-    body: FormData,
+    body: unknown,
     options: BappApiMethodOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.put(`/content-type/${contentType}/${id}/`, body, {
+    return this._makeRequest("put", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
       params: filter,
+      data: body,
     });
   }
 
   updatePartialEntity(
     contentType: string,
     id: string,
-    body: FormData,
+    body: unknown,
     options: BappApiMethodOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.patch(
-      `/content-type/${contentType}/${id}/`,
-      body,
-      {
-        ...axiosOptions,
-        params: filter,
-      }
-    );
+    return this._makeRequest("patch", `/content-type/${contentType}/${id}/`, {
+      ...axiosOptions,
+      params: filter,
+      data: body,
+    });
   }
 
   deleteEntity(
@@ -96,7 +109,7 @@ export class BappApi {
   ) {
     const { filter, axiosOptions } = options;
 
-    return this.axiosInstance.delete(`/content-type/${contentType}/${id}/`, {
+    return this._makeRequest("delete", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
       params: filter,
     });
@@ -105,13 +118,13 @@ export class BappApi {
   listTasks(options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/tasks", axiosOptions);
+    return this._makeRequest("get", "/tasks", axiosOptions);
   }
 
   detailTask(code: string, options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/tasks", {
+    return this._makeRequest("get", "/tasks", {
       ...axiosOptions,
       params: { code },
     });
@@ -120,19 +133,22 @@ export class BappApi {
   runTask(code: string, payload: unknown, options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.post("/tasks", { code, payload }, axiosOptions);
+    return this._makeRequest("post", "/tasks", {
+      ...axiosOptions,
+      data: { code, payload },
+    });
   }
 
   listWidgets(options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/widgets", axiosOptions);
+    return this._makeRequest("get", "/widgets", axiosOptions);
   }
 
   detailWidget(code: string, options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/widgets", {
+    return this._makeRequest("get", "/widgets", {
       ...axiosOptions,
       params: { code },
     });
@@ -145,19 +161,22 @@ export class BappApi {
   ) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.post("/widgets", { code, payload }, axiosOptions);
+    return this._makeRequest("post", "/widgets", {
+      ...axiosOptions,
+      data: { code, payload },
+    });
   }
 
   listFlowActions(options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/actions", axiosOptions);
+    return this._makeRequest("get", "/actions", axiosOptions);
   }
 
   detailFlowAction(code: string, options: BappApiMethodOptions = {}) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.get("/actions", {
+    return this._makeRequest("get", "/actions", {
       ...axiosOptions,
       params: { code },
     });
@@ -170,7 +189,10 @@ export class BappApi {
   ) {
     const { axiosOptions } = options;
 
-    return this.axiosInstance.post("/actions", { code, payload }, axiosOptions);
+    return this._makeRequest("post", "/actions", {
+      ...axiosOptions,
+      data: { code, payload },
+    });
   }
 }
 
