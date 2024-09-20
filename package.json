@@ -31,7 +31,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "generate-types": "node ./scripts/generate-types.mjs"
+    "generate-types": "node ./scripts/generate-types.mjs",
+    "prepublishOnly": "pnpm generate-types && pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.5.5",
