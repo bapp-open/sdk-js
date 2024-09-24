@@ -7,25 +7,25 @@ import axios, {
 
 import type { Mapping } from "./types";
 
-type HostString = Mapping["Host"] | string;
+export type HostString = Mapping["Host"] | (string & {});
 
-type BappApiOptions<THost extends HostString> = {
+export type BappAutoApiOptions<THost extends HostString> = {
   host?: THost;
   axiosConfig?: CreateAxiosDefaults;
 };
 
-type BappApiMethodOptions = {
+export type BappAutoApiRequestOptions = {
   filter?: Record<string, unknown>;
   axiosOptions?: AxiosRequestConfig;
 };
 
-export class BappApi<
+export class BappAutoApi<
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 > {
   _host: HostString;
   axiosInstance: Axios;
 
-  constructor(options: BappApiOptions<THost> = {}) {
+  constructor(options: BappAutoApiOptions<THost> = {}) {
     const { host = "https://api.bapp.ro/auto-api/", axiosConfig } = options;
 
     this._host = host;
@@ -51,7 +51,7 @@ export class BappApi<
 
   listEntity(
     contentType: Mapping["types"][THost]["ContentType"],
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -64,7 +64,7 @@ export class BappApi<
   getEntity(
     contentType: Mapping["types"][THost]["ContentType"],
     id: string,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -77,7 +77,7 @@ export class BappApi<
   createEntity(
     contentType: Mapping["types"][THost]["ContentType"],
     body: unknown,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -92,7 +92,7 @@ export class BappApi<
     contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     body: unknown,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -107,7 +107,7 @@ export class BappApi<
     contentType: Mapping["types"][THost]["ContentType"],
     id: string,
     body: unknown,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -121,7 +121,7 @@ export class BappApi<
   deleteEntity(
     contentType: Mapping["types"][THost]["ContentType"],
     id: string,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { filter, axiosOptions } = options;
 
@@ -131,7 +131,7 @@ export class BappApi<
     });
   }
 
-  listTasks(options: BappApiMethodOptions = {}) {
+  listTasks(options: Omit<BappAutoApiRequestOptions, "filter"> = {}) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/tasks", axiosOptions);
@@ -139,7 +139,7 @@ export class BappApi<
 
   detailTask(
     code: Mapping["types"][THost]["TaskCode"],
-    options: BappApiMethodOptions = {}
+    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
   ) {
     const { axiosOptions } = options;
 
@@ -152,7 +152,7 @@ export class BappApi<
   runTask(
     code: Mapping["types"][THost]["TaskCode"],
     payload: unknown,
-    options: BappApiMethodOptions = {}
+    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
   ) {
     const { axiosOptions } = options;
 
@@ -162,13 +162,16 @@ export class BappApi<
     });
   }
 
-  listWidgets(options: BappApiMethodOptions = {}) {
+  listWidgets(options: Omit<BappAutoApiRequestOptions, "filter"> = {}) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/widgets", axiosOptions);
   }
 
-  detailWidget(code: string, options: BappApiMethodOptions = {}) {
+  detailWidget(
+    code: string,
+    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
+  ) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/widgets", {
@@ -180,23 +183,24 @@ export class BappApi<
   renderWidget(
     code: string,
     payload: unknown,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
-    const { axiosOptions } = options;
+    const { filter, axiosOptions } = options;
 
     return this._makeRequest("post", "/widgets", {
       ...axiosOptions,
+      params: filter,
       data: { code, payload },
     });
   }
 
-  listFlowActions(options: BappApiMethodOptions = {}) {
+  listFlowActions(options: BappAutoApiRequestOptions = {}) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/actions", axiosOptions);
   }
 
-  detailFlowAction(code: string, options: BappApiMethodOptions = {}) {
+  detailFlowAction(code: string, options: BappAutoApiRequestOptions = {}) {
     const { axiosOptions } = options;
 
     return this._makeRequest("get", "/actions", {
@@ -208,7 +212,7 @@ export class BappApi<
   runFlowAction(
     code: string,
     payload: unknown,
-    options: BappApiMethodOptions = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
     const { axiosOptions } = options;
 
@@ -219,6 +223,6 @@ export class BappApi<
   }
 }
 
-const bappApi = new BappApi();
+const bappAutoApi = new BappAutoApi();
 
-export default bappApi;
+export default bappAutoApi;
