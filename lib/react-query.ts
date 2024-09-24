@@ -21,7 +21,7 @@ export type BappAutoApiQueryOptions<THost extends HostString> =
     bappAutoApi?: BappAutoApi<THost>;
   };
 
-export type BappAutoApiListQueryOptions<THost extends HostString> =
+export type BappAutoApiInfiniteQueryOptions<THost extends HostString> =
   BappAutoApiQueryOptions<THost> & {
     getPageParam?: GetPageParamFunction;
   };
@@ -47,7 +47,22 @@ export const getEntityListQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
   contentType: Mapping["types"][THost]["ContentType"],
-  options: BappAutoApiListQueryOptions<THost> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
+) => {
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+
+  return queryOptions({
+    queryKey: ["_bappAutoApi", contentType, "list", filter],
+    queryFn: () =>
+      (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, options),
+  });
+};
+
+export const getEntityInfiniteQueryOptions = <
+  THost extends HostString = "https://api.bapp.ro/auto-api/",
+>(
+  contentType: Mapping["types"][THost]["ContentType"],
+  options: BappAutoApiInfiniteQueryOptions<THost> = {}
 ) => {
   const {
     filter,
