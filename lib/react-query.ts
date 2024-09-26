@@ -43,6 +43,27 @@ const DEFAULT_GET_PAGE_PARAM = (url: string) => {
   return parsedPage;
 };
 
+export const getIntrospectEntityQueryOptions = <
+  THost extends HostString = "https://api.bapp.ro/auto-api/",
+>(
+  contentType: Mapping["types"][THost]["ContentType"],
+  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+) => {
+  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+
+  return queryOptions({
+    queryKey: ["_bappAutoApi", contentType, "introspect"],
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).introspectEntity(contentType, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
+  });
+};
+
 export const getEntityListQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
@@ -53,8 +74,14 @@ export const getEntityListQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", contentType, "list", filter],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -79,12 +106,16 @@ export const getEntityInfiniteQueryOptions = <
     number
   >({
     queryKey: ["_bappAutoApi", contentType, "list", filter],
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, {
         ...restOptions,
         filter: {
           ...filter,
           page: pageParam,
+        },
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
         },
       }),
     initialPageParam: 1,
@@ -106,8 +137,14 @@ export const getEntityDetailQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", contentType, "detail", id, filter],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).getEntity(contentType, id, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).getEntity(contentType, id, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -120,7 +157,14 @@ export const getTaskListQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "tasks", "list"],
-    queryFn: () => (bappAutoApi as BappAutoApi<THost>).listTasks(options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).listTasks({
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -134,8 +178,14 @@ export const getTaskDetailQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "tasks", "detail", code],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).detailTask(code, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).detailTask(code, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -148,7 +198,14 @@ export const getWidgetListQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "widgets", "list"],
-    queryFn: () => (bappAutoApi as BappAutoApi<THost>).listWidgets(options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).listWidgets({
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -162,8 +219,14 @@ export const getWidgetDetailQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "widgets", "detail", code],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).detailWidget(code, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).detailWidget(code, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -178,8 +241,14 @@ export const getWidgetRenderQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "widgets", "render", code, payload, filter],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).renderWidget(code, payload, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).renderWidget(code, payload, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -192,7 +261,14 @@ export const getFlowActionListQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "flows", "list"],
-    queryFn: () => (bappAutoApi as BappAutoApi<THost>).listFlowActions(options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).listFlowActions({
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };
 
@@ -206,7 +282,13 @@ export const getFlowActionDetailQueryOptions = <
 
   return queryOptions({
     queryKey: ["_bappAutoApi", "flows", "detail", code],
-    queryFn: () =>
-      (bappAutoApi as BappAutoApi<THost>).detailFlowAction(code, options),
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).detailFlowAction(code, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
   });
 };

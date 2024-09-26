@@ -11,12 +11,24 @@ Generic API to request data from and trigger actions in the Bapp API.
 
 ## Installation
 
+Install the package using one of the following commands:
+
 ```sh
 npm install @bapp/auto-api-client axios
 
 yarn add @bapp/auto-api-client axios
 
 pnpm add @bapp/auto-api-client axios
+```
+
+Optionally, install `@tanstack/react-query` for query option getters:
+
+```sh
+npm install @tanstack/react-query
+
+yarn add @tanstack/react-query
+
+pnpm add @tanstack/react-query
 ```
 
 ## Example usage

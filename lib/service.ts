@@ -49,6 +49,19 @@ export class BappAutoApi<
     return res.data;
   }
 
+  introspectEntity(
+    contentType: Mapping["types"][THost]["ContentType"],
+    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
+  ) {
+    const { axiosOptions } = options;
+
+    return this._makeRequest(
+      "GET",
+      `/introspect/${contentType}/`,
+      axiosOptions
+    );
+  }
+
   listEntity(
     contentType: Mapping["types"][THost]["ContentType"],
     options: BappAutoApiRequestOptions = {}
