@@ -35,15 +35,15 @@
     "prepublishOnly": "pnpm generate-types && pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^22.6.1",
+    "@types/node": "^22.7.2",
     "json-schema-to-typescript": "^15.0.2",
     "typescript": "^5.5.3",
-    "vite": "^5.4.7",
+    "vite": "^5.4.8",
     "vite-plugin-dts": "^4.2.2"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.56.2",
     "axios": "^1.7.7"
   },
-  "packageManager": "pnpm@9.10.0"
+  "packageManager": "pnpm@9.11.0"
 }
