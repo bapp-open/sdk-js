@@ -3,7 +3,10 @@ import path from "path";
 import axios from "axios";
 import { compile } from "json-schema-to-typescript";
 
-const HOSTS = ["https://api.bapp.ro/auto-api/"];
+const HOSTS = [
+  "https://api.bapp.ro/auto-api/",
+  "https://app.product-alert-hub.com/api/",
+];
 
 const requestHostSchema = async (host) => {
   const res = await axios.post(
