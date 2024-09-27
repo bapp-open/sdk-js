@@ -33,7 +33,6 @@ getEntityListQueryOptions("inexistent.entity", {
 // Other random instance
 const otherBappAutoApi = new BappAutoApi({
   host: "localhost",
-  hostAs: "localhost",
 });
 
 otherBappAutoApi.listEntity("any.entity", {
