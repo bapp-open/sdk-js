@@ -189,6 +189,28 @@ export const getTaskDetailQueryOptions = <
   });
 };
 
+export const getTaskRunQueryOptions = <
+  THost extends HostString = "https://api.bapp.ro/auto-api/",
+>(
+  code: Mapping["types"][THost]["TaskCode"],
+  payload: unknown,
+  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+) => {
+  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+
+  return queryOptions({
+    queryKey: ["_bappAutoApi", "tasks", "run", code],
+    queryFn: ({ signal }) =>
+      (bappAutoApi as BappAutoApi<THost>).runTask(code, payload, {
+        ...options,
+        axiosOptions: {
+          ...options.axiosOptions,
+          signal,
+        },
+      }),
+  });
+};
+
 export const getWidgetListQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
