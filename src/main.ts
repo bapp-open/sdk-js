@@ -1,20 +1,44 @@
-import bappAutoApi, {
+import defaultBappAutoApi, {
   BappAutoApi,
   getEntityListQueryOptions,
 } from "@bapp/auto-api-client";
 
 // Default/Bapp instance
-bappAutoApi.listEntity("core.country", { filter: { someParam: "value" } });
+defaultBappAutoApi.listEntity("core.country", {
+  filter: { someParam: "value" },
+});
 getEntityListQueryOptions("core.country");
 
-const otherBappAutoApi = new BappAutoApi({
+defaultBappAutoApi.listEntity("inexistent.entity", {
+  filter: { someParam: "value" },
+});
+getEntityListQueryOptions("inexistent.entity");
+
+// Other host with hostAs
+const hostAsBappAutoApi = new BappAutoApi({
   host: "localhost",
+  hostAs: "https://app.product-alert-hub.com/api/",
+});
+
+hostAsBappAutoApi.listEntity("core.alert", { filter: { someParam: "value" } });
+getEntityListQueryOptions("core.alert", { bappAutoApi: hostAsBappAutoApi });
+
+hostAsBappAutoApi.listEntity("inexistent.entity", {
+  filter: { someParam: "value" },
+});
+getEntityListQueryOptions("inexistent.entity", {
+  bappAutoApi: hostAsBappAutoApi,
 });
 
 // Other random instance
-otherBappAutoApi.listEntity("any_module.anyentity", {
+const otherBappAutoApi = new BappAutoApi({
+  host: "localhost",
+  hostAs: "localhost",
+});
+
+otherBappAutoApi.listEntity("any.entity", {
   filter: { someParam: "value" },
 });
-getEntityListQueryOptions("any_module.anyentity", {
+getEntityListQueryOptions("any.entity", {
   bappAutoApi: otherBappAutoApi,
 });
