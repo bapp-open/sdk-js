@@ -2,7 +2,7 @@
   "private": false,
   "name": "@bapp/auto-api-client",
   "description": "Client to consume BAPP auto API, based on content types with type inference",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "license": "MIT",
   "homepage": "https://cbsoft.ro",
   "author": "Andrei Rădoi <andrei.radoi@cbsoft.ro>",
