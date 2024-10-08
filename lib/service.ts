@@ -19,7 +19,7 @@ export type BappAutoApiRequestOptions = {
   axiosOptions?: AxiosRequestConfig;
 };
 
-export class BappAutoApi<THost extends HostString> {
+export class BappAutoApi<THost extends HostString = HostString> {
   axiosInstance: Axios;
 
   constructor(options: { host: THost | HostString });
