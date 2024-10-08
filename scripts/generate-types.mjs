@@ -94,7 +94,12 @@ const init = async () => {
     additionalProperties: false,
   });
 
-  const typesFilePath = path.join(import.meta.dirname, "..", "lib", "types.ts");
+  const typesFilePath = path.join(
+    import.meta.dirname,
+    "..",
+    "lib",
+    "generated-types.ts"
+  );
   await fs.promises.writeFile(typesFilePath, types);
 };
 

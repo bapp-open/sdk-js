@@ -24,4 +24,4 @@ dist-ssr
 *.sw?
 
 # Project
-lib/types.ts
+lib/generated-types.ts
