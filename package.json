@@ -29,10 +29,10 @@
   "sideEffects": false,
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "pnpm generate-types && tsc && vite build",
     "preview": "vite preview",
     "generate-types": "node ./scripts/generate-types.mjs",
-    "prepublishOnly": "pnpm generate-types && pnpm build"
+    "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.7.2",
