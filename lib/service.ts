@@ -9,7 +9,7 @@ import type { Mapping } from "./types";
 
 export type HostString = Mapping["Host"] | (string & {});
 export type BappAutoApiOptions = {
-  host?: HostString;
+  host: HostString;
   hostAs?: HostString;
   axiosConfig?: CreateAxiosDefaults;
 };
@@ -19,15 +19,13 @@ export type BappAutoApiRequestOptions = {
   axiosOptions?: AxiosRequestConfig;
 };
 
-export class BappAutoApi<
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
-> {
+export class BappAutoApi<THost extends HostString> {
   axiosInstance: Axios;
 
-  constructor(options?: { host?: THost | HostString });
-  constructor(options?: { host?: HostString; hostAs: THost | HostString });
-  constructor(options: BappAutoApiOptions = {}) {
-    const { host = "https://api.bapp.ro/auto-api/", axiosConfig } = options;
+  constructor(options: { host: THost | HostString });
+  constructor(options: { host: HostString; hostAs: THost | HostString });
+  constructor(options: BappAutoApiOptions) {
+    const { host, axiosConfig } = options;
 
     this.axiosInstance = axios.create({
       ...axiosConfig,
@@ -236,6 +234,8 @@ export class BappAutoApi<
   }
 }
 
-const defaultBappAutoApi = new BappAutoApi();
+const defaultBappAutoApi = new BappAutoApi({
+  host: "https://api.bapp.ro/auto-api/",
+});
 
 export default defaultBappAutoApi;
