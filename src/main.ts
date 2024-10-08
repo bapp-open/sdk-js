@@ -1,6 +1,7 @@
 import defaultBappAutoApi, {
-  BappAutoApi,
   getEntityListQueryOptions,
+  BappAutoApi,
+  ExtractBappAutoApiHost,
 } from "@bapp/auto-api-client";
 
 // Default/Bapp instance
@@ -41,3 +42,8 @@ otherBappAutoApi.listEntity("any.entity", {
 getEntityListQueryOptions("any.entity", {
   bappAutoApi: otherBappAutoApi,
 });
+
+// Infer API host
+type DefaultHost = ExtractBappAutoApiHost<typeof defaultBappAutoApi>;
+
+type HostAs = ExtractBappAutoApiHost<typeof hostAsBappAutoApi>;
