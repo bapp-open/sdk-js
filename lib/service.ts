@@ -150,13 +150,13 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
   detailTask(
     code: Mapping["types"][THost]["TaskCode"],
-    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
-    const { axiosOptions } = options;
+    const { filter, axiosOptions } = options;
 
     return this._makeRequest("get", "/tasks", {
       ...axiosOptions,
-      params: { code },
+      params: { ...filter, code },
     });
   }
 
