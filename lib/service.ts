@@ -68,7 +68,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("GET", `/content-type/${contentType}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
     });
   }
 
@@ -81,7 +81,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("get", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
     });
   }
 
@@ -94,7 +94,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("post", `/content-type/${contentType}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
       data: body,
     });
   }
@@ -109,7 +109,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("put", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
       data: body,
     });
   }
@@ -124,7 +124,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("patch", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
       data: body,
     });
   }
@@ -138,7 +138,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("delete", `/content-type/${contentType}/${id}/`, {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
     });
   }
 
@@ -163,13 +163,14 @@ export class BappAutoApi<THost extends HostString = HostString> {
   runTask(
     code: Mapping["types"][THost]["TaskCode"],
     payload: unknown,
-    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
-    const { axiosOptions } = options;
+    const { filter, axiosOptions } = options;
 
     return this._makeRequest("post", "/tasks", {
       ...axiosOptions,
       data: { code, payload },
+      params: { ...axiosOptions?.params, ...filter },
     });
   }
 
@@ -200,7 +201,7 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
     return this._makeRequest("post", "/widgets", {
       ...axiosOptions,
-      params: filter,
+      params: { ...axiosOptions?.params, ...filter },
       data: { code, payload },
     });
   }

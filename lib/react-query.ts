@@ -194,12 +194,12 @@ export const getTaskRunQueryOptions = <
 >(
   code: Mapping["types"][THost]["TaskCode"],
   payload: unknown,
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "run", code],
+    queryKey: ["_bappAutoApi", "tasks", "run", code, filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).runTask(code, payload, {
         ...options,
