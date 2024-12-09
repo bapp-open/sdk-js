@@ -47,15 +47,16 @@ export const getIntrospectEntityQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
   contentType: Mapping["types"][THost]["ContentType"],
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", contentType, "introspect"],
+    queryKey: ["_bappAutoApi", contentType, "introspect", filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).introspectEntity(contentType, {
         ...options,
+        filter,
         axiosOptions: {
           ...options.axiosOptions,
           signal,
@@ -151,15 +152,16 @@ export const getEntityDetailQueryOptions = <
 export const getTaskListQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "list"],
+    queryKey: ["_bappAutoApi", "tasks", "list", filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).listTasks({
         ...options,
+        filter,
         axiosOptions: {
           ...options.axiosOptions,
           signal,
@@ -172,7 +174,7 @@ export const getTaskDetailQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
   code: Mapping["types"][THost]["TaskCode"],
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
   const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
@@ -214,15 +216,16 @@ export const getTaskRunQueryOptions = <
 export const getWidgetListQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", "widgets", "list"],
+    queryKey: ["_bappAutoApi", "widgets", "list", filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).listWidgets({
         ...options,
+        filter,
         axiosOptions: {
           ...options.axiosOptions,
           signal,
@@ -235,15 +238,16 @@ export const getWidgetDetailQueryOptions = <
   THost extends HostString = "https://api.bapp.ro/auto-api/",
 >(
   code: string,
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
+  options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", "widgets", "detail", code],
+    queryKey: ["_bappAutoApi", "widgets", "detail", code, filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).detailWidget(code, {
         ...options,
+        filter,
         axiosOptions: {
           ...options.axiosOptions,
           signal,
@@ -265,47 +269,6 @@ export const getWidgetRenderQueryOptions = <
     queryKey: ["_bappAutoApi", "widgets", "render", code, payload, filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).renderWidget(code, payload, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
-  });
-};
-
-export const getFlowActionListQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
-) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
-
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "flows", "list"],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).listFlowActions({
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
-  });
-};
-
-export const getFlowActionDetailQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  code: string,
-  options: Omit<BappAutoApiQueryOptions<THost>, "filter"> = {}
-) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
-
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "flows", "detail", code],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).detailFlowAction(code, {
         ...options,
         axiosOptions: {
           ...options.axiosOptions,

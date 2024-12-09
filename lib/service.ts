@@ -49,15 +49,14 @@ export class BappAutoApi<THost extends HostString = HostString> {
 
   introspectEntity(
     contentType: Mapping["types"][THost]["ContentType"],
-    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
+    options: BappAutoApiRequestOptions = {}
   ) {
-    const { axiosOptions } = options;
+    const { filter, axiosOptions } = options;
 
-    return this._makeRequest(
-      "GET",
-      `/introspect/${contentType}/`,
-      axiosOptions
-    );
+    return this._makeRequest("GET", `/introspect/${contentType}/`, {
+      ...axiosOptions,
+      params: { ...axiosOptions?.params, ...filter },
+    });
   }
 
   listEntity(
@@ -142,10 +141,13 @@ export class BappAutoApi<THost extends HostString = HostString> {
     });
   }
 
-  listTasks(options: Omit<BappAutoApiRequestOptions, "filter"> = {}) {
-    const { axiosOptions } = options;
+  listTasks(options: BappAutoApiRequestOptions = {}) {
+    const { filter, axiosOptions } = options;
 
-    return this._makeRequest("get", "/tasks", axiosOptions);
+    return this._makeRequest("get", "/tasks", {
+      ...axiosOptions,
+      params: { ...axiosOptions?.params, ...filter },
+    });
   }
 
   detailTask(
@@ -174,21 +176,21 @@ export class BappAutoApi<THost extends HostString = HostString> {
     });
   }
 
-  listWidgets(options: Omit<BappAutoApiRequestOptions, "filter"> = {}) {
-    const { axiosOptions } = options;
-
-    return this._makeRequest("get", "/widgets", axiosOptions);
-  }
-
-  detailWidget(
-    code: string,
-    options: Omit<BappAutoApiRequestOptions, "filter"> = {}
-  ) {
-    const { axiosOptions } = options;
+  listWidgets(options: BappAutoApiRequestOptions = {}) {
+    const { filter, axiosOptions } = options;
 
     return this._makeRequest("get", "/widgets", {
       ...axiosOptions,
-      params: { code },
+      params: { ...axiosOptions?.params, ...filter },
+    });
+  }
+
+  detailWidget(code: string, options: BappAutoApiRequestOptions = {}) {
+    const { filter, axiosOptions } = options;
+
+    return this._makeRequest("get", "/widgets", {
+      ...axiosOptions,
+      params: { ...axiosOptions?.params, ...filter, code },
     });
   }
 
