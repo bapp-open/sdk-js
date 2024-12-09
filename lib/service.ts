@@ -156,9 +156,9 @@ export class BappAutoApi<THost extends HostString = HostString> {
   ) {
     const { filter, axiosOptions } = options;
 
-    return this._makeRequest("get", "/tasks", {
+    return this._makeRequest("options", `/tasks/${code}`, {
       ...axiosOptions,
-      params: { ...filter, code },
+      params: { ...axiosOptions?.params, ...filter },
     });
   }
 
@@ -169,9 +169,9 @@ export class BappAutoApi<THost extends HostString = HostString> {
   ) {
     const { filter, axiosOptions } = options;
 
-    return this._makeRequest("post", "/tasks", {
+    return this._makeRequest("post", `/tasks/${code}`, {
       ...axiosOptions,
-      data: { code, payload },
+      data: payload,
       params: { ...axiosOptions?.params, ...filter },
     });
   }
