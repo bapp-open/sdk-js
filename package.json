@@ -35,11 +35,11 @@
     "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^22.7.2",
-    "json-schema-to-typescript": "^15.0.2",
-    "typescript": "^5.5.3",
-    "vite": "^5.4.8",
-    "vite-plugin-dts": "^4.2.2"
+    "@types/node": "^22.10.1",
+    "json-schema-to-typescript": "^15.0.3",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vite-plugin-dts": "^4.3.0"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5",
