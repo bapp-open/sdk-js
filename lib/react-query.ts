@@ -176,10 +176,10 @@ export const getTaskDetailQueryOptions = <
   code: Mapping["types"][THost]["TaskCode"],
   options: BappAutoApiQueryOptions<THost> = {}
 ) => {
-  const { bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
 
   return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "detail", code],
+    queryKey: ["_bappAutoApi", "tasks", "detail", code, filter],
     queryFn: ({ signal }) =>
       (bappAutoApi as BappAutoApi<THost>).detailTask(code, {
         ...options,
