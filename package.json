@@ -19,8 +19,8 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "default": "./dist/lib/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/lib/index.js"
     }
   },
   "bin": "./bin/index.mjs",
