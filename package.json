@@ -2,7 +2,7 @@
   "private": false,
   "name": "@bapp/auto-api-client",
   "description": "Client to consume BAPP auto API, based on content types with type inference",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "license": "MIT",
   "homepage": "https://cbsoft.ro",
   "author": "Andrei Rădoi <andrei.radoi@cbsoft.ro>",
@@ -16,11 +16,11 @@
   },
   "type": "module",
   "module": "./dist/lib/index.js",
-  "types": "./dist/lib/index.d.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/lib/index.d.ts",
-      "default": "./dist/lib/index.js"
+      "default": "./dist/lib/index.js",
+      "types": "./dist/index.d.ts"
     }
   },
   "bin": "./bin/index.mjs",
