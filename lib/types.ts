@@ -1,6 +1,34 @@
-import type { BappAutoApi } from "./service";
+export interface Register {
+  // mapping: Mapping;
+}
 
-export type * from "./generated-types";
+export type DefaultMapping = {
+  ContentType: string;
+  TaskCode: string;
 
-export type ExtractBappAutoApiHost<TBappAutoApi> =
-  TBappAutoApi extends BappAutoApi<infer THost> ? THost : never;
+  entity: {
+    [key: string]: {
+      filter: Record<string, any>;
+      body: any;
+      response: any;
+    };
+  };
+};
+
+export type RegisteredMapping = Register extends {
+  mapping: infer TMapping extends object;
+}
+  ? TMapping
+  : DefaultMapping;
+
+export type Config = {
+  appSlug: string;
+  tenantId?: string;
+};
+
+export type PagedData<TData = unknown> = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: TData[];
+};

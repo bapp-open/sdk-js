@@ -2,7 +2,7 @@
   "private": false,
   "name": "@bapp/auto-api-client",
   "description": "Client to consume BAPP auto API, based on content types with type inference",
-  "version": "1.0.12",
+  "version": "2.0.0",
   "license": "MIT",
   "homepage": "https://cbsoft.ro",
   "author": "Andrei Rădoi <andrei.radoi@cbsoft.ro>",
@@ -23,6 +23,7 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": "./bin/index.mjs",
   "files": [
     "dist"
   ],
@@ -31,19 +32,25 @@
     "dev": "vite",
     "build": "pnpm generate-types && tsc && vite build",
     "preview": "vite preview",
-    "generate-types": "node ./scripts/generate-types.mjs",
+    "generate-types": "npx auto-api-client https://panel.bapp.ro/api src/auto-api-generated.ts",
     "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
-    "@types/node": "^22.13.4",
+    "@types/lodash": "^4.17.16",
+    "@types/node": "^22.13.9",
+    "@types/react": "^19.0.10",
     "json-schema-to-typescript": "^15.0.4",
-    "typescript": "^5.7.3",
-    "vite": "^6.1.0",
-    "vite-plugin-dts": "^4.5.0"
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vite-plugin-dts": "^4.5.3"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5",
-    "axios": "^1"
+    "axios": "^1",
+    "react": ">=16.8"
   },
-  "packageManager": "pnpm@9.15.5+sha512.845196026aab1cc3f098a0474b64dfbab2afe7a1b4e91dd86895d8e4aa32a7a6d03049e2d0ad770bbe4de023a7122fb68c1a1d6e0d033c7076085f9d5d4800d4"
+  "packageManager": "pnpm@9.15.5+sha512.845196026aab1cc3f098a0474b64dfbab2afe7a1b4e91dd86895d8e4aa32a7a6d03049e2d0ad770bbe4de023a7122fb68c1a1d6e0d033c7076085f9d5d4800d4",
+  "dependencies": {
+    "lodash": "^4.17.21"
+  }
 }

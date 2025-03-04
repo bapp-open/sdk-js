@@ -1,124 +1,225 @@
 import {
-  queryOptions,
   infiniteQueryOptions,
+  QueryFunction,
   QueryKey,
-  InfiniteData,
+  queryOptions,
 } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
 
-import DEFAULT_BAPP_AUTO_API from "./service";
-import type {
-  BappAutoApi,
-  HostString,
-  BappAutoApiRequestOptions,
-} from "./service";
-import type { Mapping } from "./types";
+import { getPageParam, mergeConfigs } from "./utils";
+import { RequestOptions } from "./service";
+import { useBappAutoApiConfig, HookRequestConfig } from "./context";
+import { PagedData, RegisteredMapping } from "./types";
 
-export type GetPageParamFunction = (url: string) => number | null | undefined;
-
-export type BappAutoApiQueryOptions<THost extends HostString> =
-  BappAutoApiRequestOptions & {
-    bappAutoApi?: BappAutoApi<THost>;
-  };
-
-export type BappAutoApiInfiniteQueryOptions<THost extends HostString> =
-  BappAutoApiQueryOptions<THost> & {
-    getPageParam?: GetPageParamFunction;
-  };
-
-export type PagedData<TData = unknown> = {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: TData[];
-};
-
-const DEFAULT_GET_PAGE_PARAM = (url: string) => {
-  const pageQueryParam = new URL(url).searchParams.get("page");
-  if (!pageQueryParam) return;
-
-  const parsedPage = parseInt(pageQueryParam);
-  if (Number.isNaN(parsedPage)) return;
-
-  return parsedPage;
-};
-
-export const getIntrospectEntityQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
+export const useQueryOptions = <
+  TData = any,
+  TGetter extends (
+    ...args: unknown[]
+  ) => ReturnType<typeof queryOptions<TData>> = any,
 >(
-  contentType: Mapping["types"][THost]["ContentType"],
-  options: BappAutoApiQueryOptions<THost> = {}
+  getter: TGetter,
+  ...args: Parameters<TGetter>
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const config = useBappAutoApiConfig();
+  const options = args.at(getter.length - 1);
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", contentType, "introspect", filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).introspectEntity(contentType, {
-        ...options,
-        filter,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
-  });
+  const unusedArgsCount = Math.max(getter.length - args.length - 1, 0);
+  return getter(
+    args.slice(0, getter.length - 1),
+    ...new Array(unusedArgsCount).fill(undefined),
+    mergeConfigs(options, { config })
+  );
 };
 
-export const getEntityListQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  contentType: Mapping["types"][THost]["ContentType"],
-  options: BappAutoApiQueryOptions<THost> = {}
-) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
-
-  return queryOptions({
-    queryKey: ["_bappAutoApi", contentType, "list", filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
-  });
+export type QueryRequestOptions = Omit<RequestOptions, "config"> & {
+  config: HookRequestConfig<true>;
 };
 
-export const getEntityInfiniteQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  contentType: Mapping["types"][THost]["ContentType"],
-  options: BappAutoApiInfiniteQueryOptions<THost> = {}
+export const getQueryKey = (
+  extraParts: unknown[],
+  options: {
+    options: QueryRequestOptions;
+    useTenant?: boolean;
+    useAppSlug?: boolean;
+    useFilter?: boolean;
+  }
 ) => {
   const {
-    filter,
-    bappAutoApi = DEFAULT_BAPP_AUTO_API,
-    getPageParam = DEFAULT_GET_PAGE_PARAM,
-    ...restOptions
+    options: queryRequestOptions,
+    useTenant = true,
+    useAppSlug = true,
+    useFilter = true,
   } = options;
+  const { filter, config } = queryRequestOptions;
+  const queryKey: unknown[] = ["_bappAutoApi"];
 
-  return infiniteQueryOptions<
-    PagedData,
-    AxiosError,
-    InfiniteData<PagedData, number>,
-    QueryKey,
-    number
-  >({
-    queryKey: ["_bappAutoApi", contentType, "list", filter],
-    queryFn: ({ pageParam, signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).listEntity(contentType, {
-        ...restOptions,
+  if (useTenant && config.tenantId) queryKey.concat("t", config.tenantId);
+  if (useAppSlug) queryKey.concat("a", config.appSlug);
+
+  queryKey.concat(...extraParts);
+
+  if (useFilter && filter != null && Object.keys(filter).length)
+    queryKey.concat(filter);
+
+  return queryKey;
+};
+
+export const getQueryFn = <
+  TData = any,
+  TFunc extends (...args: any[]) => Promise<TData> = any,
+>(
+  func: TFunc,
+  ...args: Parameters<TFunc>
+): QueryFunction<TData, QueryKey, unknown> => {
+  const options = args.at(func.length - 1) as RequestOptions;
+
+  const unusedArgsCount = Math.max(func.length - args.length - 1, 0);
+  return ({ signal, pageParam }) => {
+    const configOverrides: RequestOptions = {
+      axiosConfig: { signal },
+    };
+
+    if (pageParam)
+      configOverrides.filter = { ...configOverrides.filter, page: pageParam };
+
+    return func(
+      ...args.slice(0, func.length - 1),
+      ...new Array(unusedArgsCount).fill(undefined),
+      mergeConfigs(options, {
         filter: {
-          ...filter,
           page: pageParam,
         },
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+        axiosConfig: { signal },
+      })
+    );
+  };
+};
+
+// User
+export const getMeQueryOptions = <TData = any>(
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["me"], {
+      options,
+      useTenant: false,
+      useAppSlug: false,
+    }),
+    queryFn: getQueryFn(bappAutoApi.getMe, options),
+  });
+};
+
+// Apps
+export const getAppListQueryOptions = <TData = any>(
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["app", "list"], {
+      options,
+      useTenant: false,
+      useAppSlug: false,
+    }),
+    queryFn: getQueryFn(bappAutoApi.getAppList, options),
+  });
+};
+
+export const getAppQueryOptions = <TData = any>(
+  appSlug: string,
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["app", appSlug], {
+      options,
+      useTenant: false,
+      useAppSlug: false,
+    }),
+    queryFn: getQueryFn(bappAutoApi.getApp, appSlug, options),
+  });
+};
+
+// Entity
+export const getEntityListIntrospectQueryOptions = <TData = any>(
+  contentType: RegisteredMapping["ContentType"],
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["ct", contentType, "list-introspect"], {
+      options,
+    }),
+    queryFn: getQueryFn(
+      bappAutoApi.getEntityListIntrospect,
+      contentType,
+      options
+    ),
+  });
+};
+
+export const getEntityDetailIntrospectQueryOptions = <TData = any>(
+  contentType: RegisteredMapping["ContentType"],
+  pk: string,
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["ct", contentType, "detail-introspect", pk], {
+      options,
+    }),
+    queryFn: getQueryFn(
+      bappAutoApi.getEntityDetailIntrospect,
+      contentType,
+      pk,
+      options
+    ),
+  });
+};
+
+export const getEntityListQueryOptions = <TData = any>(
+  contentType: RegisteredMapping["ContentType"],
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return queryOptions<PagedData<TData>>({
+    queryKey: getQueryKey(["ct", contentType, "list"], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.listEntities, contentType, options),
+  });
+};
+
+export const getEntityInfiniteListQueryOptions = <TData = any>(
+  contentType: RegisteredMapping["ContentType"],
+  options: QueryRequestOptions
+) => {
+  const {
+    config: { bappAutoApi },
+  } = options;
+
+  return infiniteQueryOptions<PagedData<TData>>({
+    queryKey: getQueryKey(["ct", contentType, "list"], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.listEntities, contentType, options),
     initialPageParam: 1,
     getPreviousPageParam: (firstPage) =>
       firstPage.previous ? getPageParam(firstPage.previous) : null,
@@ -127,153 +228,117 @@ export const getEntityInfiniteQueryOptions = <
   });
 };
 
-export const getEntityDetailQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  contentType: Mapping["types"][THost]["ContentType"],
-  id: string,
-  options: BappAutoApiQueryOptions<THost> = {}
+export const getEntityDetailQueryOptions = <TData = any>(
+  contentType: RegisteredMapping["ContentType"],
+  pk: string,
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", contentType, "detail", id, filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).getEntity(contentType, id, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["ct", contentType, "detail", pk], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.getEntity, contentType, pk, options),
   });
 };
 
-export const getTaskListQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  options: BappAutoApiQueryOptions<THost> = {}
+// Tasks
+export const getTaskListQueryOptions = <TData = any>(
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "list", filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).listTasks({
-        ...options,
-        filter,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["task", "list"], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.listTasks, options),
   });
 };
 
-export const getTaskDetailQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  code: Mapping["types"][THost]["TaskCode"],
-  options: BappAutoApiQueryOptions<THost> = {}
+export const getTaskDetailQueryOptions = <TData = any>(
+  code: RegisteredMapping["TaskCode"],
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "detail", code, filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).detailTask(code, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["task", "detail", code], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.detailTask, code, options),
   });
 };
 
-export const getTaskRunQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  code: Mapping["types"][THost]["TaskCode"],
-  payload: unknown,
-  options: BappAutoApiQueryOptions<THost> = {}
+export const getTaskRunQueryOptions = <TData = any>(
+  code: RegisteredMapping["TaskCode"],
+  payload: unknown = undefined,
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "tasks", "run", code, filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).runTask(code, payload, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["task", "run", code], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.runTask, code, payload, options),
   });
 };
 
-export const getWidgetListQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
-  options: BappAutoApiQueryOptions<THost> = {}
+// Widgets
+export const getWidgetListQueryOptions = <TData = any>(
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "widgets", "list", filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).listWidgets({
-        ...options,
-        filter,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["widget", "list"], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.listWidgets, options),
   });
 };
 
-export const getWidgetDetailQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
+export const getWidgetDetailQueryOptions = <TData = any>(
   code: string,
-  options: BappAutoApiQueryOptions<THost> = {}
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "widgets", "detail", code, filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).detailWidget(code, {
-        ...options,
-        filter,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["widget", "detail"], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.detailWidget, code, options),
   });
 };
 
-export const getWidgetRenderQueryOptions = <
-  THost extends HostString = "https://api.bapp.ro/auto-api/",
->(
+export const getWidgetRenderQueryOptions = <TData = any>(
   code: string,
-  payload: unknown,
-  options: BappAutoApiQueryOptions<THost> = {}
+  payload: unknown = undefined,
+  options: QueryRequestOptions
 ) => {
-  const { filter, bappAutoApi = DEFAULT_BAPP_AUTO_API } = options;
+  const {
+    config: { bappAutoApi },
+  } = options;
 
-  return queryOptions({
-    queryKey: ["_bappAutoApi", "widgets", "render", code, payload, filter],
-    queryFn: ({ signal }) =>
-      (bappAutoApi as BappAutoApi<THost>).renderWidget(code, payload, {
-        ...options,
-        axiosOptions: {
-          ...options.axiosOptions,
-          signal,
-        },
-      }),
+  return queryOptions<TData>({
+    queryKey: getQueryKey(["widget", "render", code], {
+      options,
+    }),
+    queryFn: getQueryFn(bappAutoApi.renderWidget, code, payload, options),
   });
 };

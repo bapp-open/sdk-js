@@ -24,4 +24,4 @@ dist-ssr
 *.sw?
 
 # Project
-lib/generated-types.ts
+src/auto-api-generated.ts

@@ -1,244 +1,239 @@
-import axios, {
-  Axios,
-  AxiosRequestConfig,
-  CreateAxiosDefaults,
-  Method,
-} from "axios";
+import axios, { AxiosInstance, AxiosRequestConfig, Method } from "axios";
 
-import type { Mapping } from "./types";
+import { mergeConfigs } from "./utils";
+import { Config, RegisteredMapping, PagedData } from "./types";
 
-export type HostString = Mapping["Host"] | (string & {});
-export type BappAutoApiOptions = {
-  host: HostString;
-  hostAs?: HostString;
-  axiosConfig?: CreateAxiosDefaults;
+export type Options = {
+  host?: string;
+  axiosInstance?: AxiosInstance;
 };
 
-export type BappAutoApiRequestOptions = {
+export type RequestOptions = {
   filter?: Record<string, unknown>;
-  axiosOptions?: AxiosRequestConfig;
+  config?: Config;
+  axiosConfig?: AxiosRequestConfig;
 };
 
-export class BappAutoApi<THost extends HostString = HostString> {
-  axiosInstance: Axios;
+export class BappAutoApi {
+  axiosInstance: AxiosInstance;
 
-  constructor(options: { host: THost | HostString });
-  constructor(options: { host: HostString; hostAs: THost | HostString });
-  constructor(options: BappAutoApiOptions) {
-    const { host, axiosConfig } = options;
+  constructor(options: Options = {}) {
+    const { host = "https://panel.bapp.ro/api", axiosInstance } = options;
 
-    this.axiosInstance = axios.create({
-      ...axiosConfig,
-      baseURL: host,
-    });
+    this.axiosInstance = axiosInstance ?? axios.create({ baseURL: host });
   }
 
-  async _makeRequest(
+  async _makeRequest<TData = any>(
     method: Method,
     url: string,
-    config: AxiosRequestConfig = {}
+    options: RequestOptions = {}
   ) {
-    const res = await this.axiosInstance.request({
-      ...config,
+    const { filter, config, axiosConfig } = options;
+    const { appSlug = "account", tenantId } = config ?? {};
+
+    const requestConfig = mergeConfigs(axiosConfig, {
       method,
       url,
+      headers: {
+        "x-app-slug": appSlug,
+        "x-tenant-id": tenantId,
+      },
+      params: filter,
     });
 
+    const res = await this.axiosInstance.request<TData>(requestConfig);
     return res.data;
   }
 
-  introspectEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
-    options: BappAutoApiRequestOptions = {}
-  ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("GET", `/introspect/${contentType}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+  // User
+  getMe<TData = any>(options: RequestOptions = {}) {
+    return this.runTask<TData>("bapp_framework.me", undefined, options);
   }
 
-  listEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
-    options: BappAutoApiRequestOptions = {}
-  ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("GET", `/content-type/${contentType}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+  // App
+  getAppList<TData = any>(options: RequestOptions = {}) {
+    return this.runTask<TData>("bapp_framework.getapp", undefined, options);
   }
 
-  getEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
+  getApp<TData = any>(appSlug: string, options: RequestOptions = {}) {
+    return this.runTask<TData>(
+      "bapp_framework.getapp",
+      undefined,
+      mergeConfigs(options, { config: { appSlug } })
+    );
+  }
+
+  // Entity
+  getEntityListIntrospect<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
+    options: RequestOptions = {}
+  ) {
+    return this.runTask<TData>(
+      "bapp_framework.listintrospect",
+      undefined,
+      mergeConfigs(options, { filter: { ct: contentType } })
+    );
+  }
+
+  getEntityDetailIntrospect<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
+    pk: string,
+    options: RequestOptions = {}
+  ) {
+    return this.runTask<TData>(
+      "bapp_framework.detailintrospect",
+      undefined,
+      mergeConfigs(options, { filter: { ct: contentType, pk } })
+    );
+  }
+
+  listEntities<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
+    options: RequestOptions = {}
+  ) {
+    return this._makeRequest<PagedData<TData>>(
+      "GET",
+      `/content-type/${contentType}/`,
+      options
+    );
+  }
+
+  getEntity<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
     id: string,
-    options: BappAutoApiRequestOptions = {}
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("get", `/content-type/${contentType}/${id}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+    return this._makeRequest<TData>(
+      "GET",
+      `/content-type/${contentType}/${id}/`,
+      options
+    );
   }
 
-  createEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
-    body: unknown,
-    options: BappAutoApiRequestOptions = {}
+  createEntity<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
+    payload: unknown = undefined,
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("post", `/content-type/${contentType}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-      data: body,
-    });
+    return this._makeRequest<TData>(
+      "post",
+      `/content-type/${contentType}/`,
+      mergeConfigs(options, {
+        axiosConfig: {
+          data: payload,
+        },
+      })
+    );
   }
 
-  updateEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
+  updateEntity<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
     id: string,
-    body: unknown,
-    options: BappAutoApiRequestOptions = {}
+    payload: unknown = undefined,
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("put", `/content-type/${contentType}/${id}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-      data: body,
-    });
+    return this._makeRequest<TData>(
+      "put",
+      `/content-type/${contentType}/${id}/`,
+      mergeConfigs(options, {
+        data: payload,
+      })
+    );
   }
 
-  updatePartialEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
+  updatePartialEntity<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
     id: string,
-    body: unknown,
-    options: BappAutoApiRequestOptions = {}
+    payload: unknown = undefined,
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("patch", `/content-type/${contentType}/${id}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-      data: body,
-    });
+    return this._makeRequest<TData>(
+      "patch",
+      `/content-type/${contentType}/${id}/`,
+      mergeConfigs(options, {
+        axiosConfig: {
+          data: payload,
+        },
+      })
+    );
   }
 
-  deleteEntity(
-    contentType: Mapping["types"][THost]["ContentType"],
+  deleteEntity<TData = any>(
+    contentType: RegisteredMapping["ContentType"],
     id: string,
-    options: BappAutoApiRequestOptions = {}
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("delete", `/content-type/${contentType}/${id}/`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+    return this._makeRequest<TData>(
+      "delete",
+      `/content-type/${contentType}/${id}/`,
+      options
+    );
   }
 
-  listTasks(options: BappAutoApiRequestOptions = {}) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("get", "/tasks", {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+  // Tasks
+  listTasks<TData = any>(options: RequestOptions = {}) {
+    return this._makeRequest<TData>("get", "/tasks", options);
   }
 
-  detailTask(
-    code: Mapping["types"][THost]["TaskCode"],
-    options: BappAutoApiRequestOptions = {}
+  detailTask<TData = any>(
+    code: RegisteredMapping["TaskCode"],
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("options", `/tasks/${code}`, {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+    return this._makeRequest<TData>("options", `/tasks/${code}`, options);
   }
 
-  runTask(
-    code: Mapping["types"][THost]["TaskCode"],
-    payload: unknown,
-    options: BappAutoApiRequestOptions = {}
+  runTask<TData = any>(
+    code: RegisteredMapping["TaskCode"],
+    payload: unknown = undefined,
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("post", `/tasks/${code}`, {
-      ...axiosOptions,
-      data: payload,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+    const method = payload != null ? "GET" : "POST";
+    return this._makeRequest<TData>(
+      method,
+      `/tasks/${code}`,
+      mergeConfigs(options, {
+        axiosConfig: {
+          data: payload,
+        },
+      })
+    );
   }
 
-  listWidgets(options: BappAutoApiRequestOptions = {}) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("get", "/widgets", {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-    });
+  // Widgets
+  listWidgets<TData = any>(options: RequestOptions = {}) {
+    return this._makeRequest<TData>("get", "/widgets", options);
   }
 
-  detailWidget(code: string, options: BappAutoApiRequestOptions = {}) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("get", "/widgets", {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter, code },
-    });
+  detailWidget<TData = any>(code: string, options: RequestOptions = {}) {
+    return this._makeRequest<TData>(
+      "get",
+      "/widgets",
+      mergeConfigs(options, {
+        filter: {
+          code,
+        },
+      })
+    );
   }
 
-  renderWidget(
+  renderWidget<TData = any>(
     code: string,
-    payload: unknown,
-    options: BappAutoApiRequestOptions = {}
+    payload: unknown = undefined,
+    options: RequestOptions = {}
   ) {
-    const { filter, axiosOptions } = options;
-
-    return this._makeRequest("post", "/widgets", {
-      ...axiosOptions,
-      params: { ...axiosOptions?.params, ...filter },
-      data: { code, payload },
-    });
-  }
-
-  listFlowActions(options: BappAutoApiRequestOptions = {}) {
-    const { axiosOptions } = options;
-
-    return this._makeRequest("get", "/actions", axiosOptions);
-  }
-
-  detailFlowAction(code: string, options: BappAutoApiRequestOptions = {}) {
-    const { axiosOptions } = options;
-
-    return this._makeRequest("get", "/actions", {
-      ...axiosOptions,
-      params: { code },
-    });
-  }
-
-  runFlowAction(
-    code: string,
-    payload: unknown,
-    options: BappAutoApiRequestOptions = {}
-  ) {
-    const { axiosOptions } = options;
-
-    return this._makeRequest("post", "/actions", {
-      ...axiosOptions,
-      data: { code, payload },
-    });
+    return this._makeRequest<TData>(
+      "post",
+      "/widgets",
+      mergeConfigs(options, {
+        axiosConfig: {
+          data: {
+            code,
+            payload,
+          },
+        },
+      })
+    );
   }
 }
 
-const defaultBappAutoApi = new BappAutoApi({
-  host: "https://api.bapp.ro/auto-api/",
-});
-
-export default defaultBappAutoApi;
+export default BappAutoApi;
