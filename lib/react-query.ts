@@ -50,15 +50,16 @@ export const getQueryKey = (
     useFilter = true,
   } = options;
   const { filter, config } = queryRequestOptions;
-  const queryKey: unknown[] = ["_bappAutoApi"];
+  let queryKey: unknown[] = ["_bappAutoApi"];
 
-  if (useTenant && config.tenantId) queryKey.concat("t", config.tenantId);
-  if (useAppSlug) queryKey.concat("a", config.appSlug);
+  if (useTenant && config.tenantId)
+    queryKey = [...queryKey, "t", config.tenantId];
+  if (useAppSlug) queryKey = [...queryKey, "a", config.appSlug];
 
-  queryKey.concat(...extraParts);
+  queryKey = [...queryKey, ...extraParts];
 
   if (useFilter && filter != null && Object.keys(filter).length)
-    queryKey.concat(filter);
+    queryKey = [...queryKey, filter];
 
   return queryKey;
 };
