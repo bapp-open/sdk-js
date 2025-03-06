@@ -7,28 +7,8 @@ import {
 
 import { getPageParam, mergeConfigs } from "./utils";
 import { RequestOptions } from "./service";
-import { useBappAutoApiConfig, HookRequestConfig } from "./context";
+import { HookRequestConfig } from "./context";
 import { PagedData, RegisteredMapping } from "./types";
-
-export const useQueryOptions = <
-  TData = any,
-  TGetter extends (
-    ...args: unknown[]
-  ) => ReturnType<typeof queryOptions<TData>> = any,
->(
-  getter: TGetter,
-  ...args: Parameters<TGetter>
-) => {
-  const config = useBappAutoApiConfig();
-  const options = args.at(getter.length - 1);
-
-  const unusedArgsCount = Math.max(getter.length - args.length - 1, 0);
-  return getter(
-    args.slice(0, getter.length - 1),
-    ...new Array(unusedArgsCount).fill(undefined),
-    mergeConfigs(options, { config })
-  );
-};
 
 export type QueryRequestOptions = Omit<RequestOptions, "config"> & {
   config: HookRequestConfig<true>;
@@ -53,8 +33,8 @@ export const getQueryKey = (
   let queryKey: unknown[] = ["_bappAutoApi"];
 
   if (useTenant && config.tenantId)
-    queryKey = [...queryKey, "t", config.tenantId];
-  if (useAppSlug) queryKey = [...queryKey, "a", config.appSlug];
+    queryKey = [...queryKey, "t", config.tenantId?.toString()?.toLowerCase() ?? config.tenantId];
+  if (useAppSlug) queryKey = [...queryKey, "a", config.appSlug.toLowerCase()];
 
   queryKey = [...queryKey, ...extraParts];
 
@@ -71,9 +51,10 @@ export const getQueryFn = <
   func: TFunc,
   ...args: Parameters<TFunc>
 ): QueryFunction<TData, QueryKey, unknown> => {
-  const options = args.at(func.length - 1) as RequestOptions;
+  const options = args.at(-1) as QueryRequestOptions;
+  const { config } = options
+  const { bappAutoApi } = config
 
-  const unusedArgsCount = Math.max(func.length - args.length - 1, 0);
   return ({ signal, pageParam }) => {
     const configOverrides: RequestOptions = {
       axiosConfig: { signal },
@@ -82,9 +63,9 @@ export const getQueryFn = <
     if (pageParam)
       configOverrides.filter = { ...configOverrides.filter, page: pageParam };
 
-    return func(
-      ...args.slice(0, func.length - 1),
-      ...new Array(unusedArgsCount).fill(undefined),
+    return func.call(
+      bappAutoApi,
+      ...args.slice(0, -1),
       mergeConfigs(options, {
         filter: {
           page: pageParam,
@@ -114,23 +95,6 @@ export const getMeQueryOptions = <TData = any>(
 };
 
 // Apps
-export const getAppListQueryOptions = <TData = any>(
-  options: QueryRequestOptions
-) => {
-  const {
-    config: { bappAutoApi },
-  } = options;
-
-  return queryOptions<TData>({
-    queryKey: getQueryKey(["app", "list"], {
-      options,
-      useTenant: false,
-      useAppSlug: false,
-    }),
-    queryFn: getQueryFn(bappAutoApi.getAppList, options),
-  });
-};
-
 export const getAppQueryOptions = <TData = any>(
   appSlug: string,
   options: QueryRequestOptions
@@ -140,9 +104,8 @@ export const getAppQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["app", appSlug], {
+    queryKey: getQueryKey(["a", appSlug.toLowerCase(), 'app'], {
       options,
-      useTenant: false,
       useAppSlug: false,
     }),
     queryFn: getQueryFn(bappAutoApi.getApp, appSlug, options),
@@ -159,7 +122,7 @@ export const getEntityListIntrospectQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["ct", contentType, "list-introspect"], {
+    queryKey: getQueryKey(["ct", contentType.toLowerCase(), "list-introspect"], {
       options,
     }),
     queryFn: getQueryFn(
@@ -172,15 +135,18 @@ export const getEntityListIntrospectQueryOptions = <TData = any>(
 
 export const getEntityDetailIntrospectQueryOptions = <TData = any>(
   contentType: RegisteredMapping["ContentType"],
-  pk: string,
+  pk: string | undefined,
   options: QueryRequestOptions
 ) => {
   const {
     config: { bappAutoApi },
   } = options;
 
+  const queryKeyExtra = ["ct", contentType.toLowerCase(), "detail-introspect"]
+  if (pk) queryKeyExtra.push(pk)
+
   return queryOptions<TData>({
-    queryKey: getQueryKey(["ct", contentType, "detail-introspect", pk], {
+    queryKey: getQueryKey(queryKeyExtra, {
       options,
     }),
     queryFn: getQueryFn(
@@ -201,7 +167,7 @@ export const getEntityListQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<PagedData<TData>>({
-    queryKey: getQueryKey(["ct", contentType, "list"], {
+    queryKey: getQueryKey(["ct", contentType.toLowerCase(), "list"], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.listEntities, contentType, options),
@@ -217,7 +183,7 @@ export const getEntityInfiniteListQueryOptions = <TData = any>(
   } = options;
 
   return infiniteQueryOptions<PagedData<TData>>({
-    queryKey: getQueryKey(["ct", contentType, "list"], {
+    queryKey: getQueryKey(["ct", contentType.toLowerCase(), "list"], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.listEntities, contentType, options),
@@ -239,7 +205,7 @@ export const getEntityDetailQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["ct", contentType, "detail", pk], {
+    queryKey: getQueryKey(["ct", contentType.toLowerCase(), "detail", pk], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.getEntity, contentType, pk, options),
@@ -271,7 +237,7 @@ export const getTaskDetailQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["task", "detail", code], {
+    queryKey: getQueryKey(["task", "detail", code.toLowerCase()], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.detailTask, code, options),
@@ -288,7 +254,7 @@ export const getTaskRunQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["task", "run", code], {
+    queryKey: getQueryKey(["task", "run", code.toLowerCase()], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.runTask, code, payload, options),
@@ -320,7 +286,7 @@ export const getWidgetDetailQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["widget", "detail"], {
+    queryKey: getQueryKey(["widget", "detail", code.toLowerCase()], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.detailWidget, code, options),
@@ -337,7 +303,7 @@ export const getWidgetRenderQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["widget", "render", code], {
+    queryKey: getQueryKey(["widget", "render", code.toLowerCase()], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.renderWidget, code, payload, options),

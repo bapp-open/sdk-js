@@ -31,13 +31,15 @@ export class BappAutoApi {
     const { filter, config, axiosConfig } = options;
     const { appSlug = "account", tenantId } = config ?? {};
 
+    const headers: AxiosRequestConfig['headers'] = {
+      "x-tenant-id": tenantId,
+    }
+    if (appSlug) headers['x-app-slug'] = appSlug
+
     const requestConfig = mergeConfigs(axiosConfig, {
       method,
       url,
-      headers: {
-        "x-app-slug": appSlug,
-        "x-tenant-id": tenantId,
-      },
+      headers,
       params: filter,
     });
 
@@ -47,14 +49,14 @@ export class BappAutoApi {
 
   // User
   getMe<TData = any>(options: RequestOptions = {}) {
-    return this.runTask<TData>("bapp_framework.me", undefined, options);
+    return this.runTask<TData>(
+      "bapp_framework.me",
+      undefined,
+      mergeConfigs(options, { config: { appSlug: "" } })
+    );
   }
 
   // App
-  getAppList<TData = any>(options: RequestOptions = {}) {
-    return this.runTask<TData>("bapp_framework.getapp", undefined, options);
-  }
-
   getApp<TData = any>(appSlug: string, options: RequestOptions = {}) {
     return this.runTask<TData>(
       "bapp_framework.getapp",
@@ -77,7 +79,7 @@ export class BappAutoApi {
 
   getEntityDetailIntrospect<TData = any>(
     contentType: RegisteredMapping["ContentType"],
-    pk: string,
+    pk?: string,
     options: RequestOptions = {}
   ) {
     return this.runTask<TData>(
@@ -187,7 +189,7 @@ export class BappAutoApi {
     payload: unknown = undefined,
     options: RequestOptions = {}
   ) {
-    const method = payload != null ? "GET" : "POST";
+    const method = payload == null ? "GET" : "POST";
     return this._makeRequest<TData>(
       method,
       `/tasks/${code}`,

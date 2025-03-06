@@ -2,7 +2,7 @@
   "private": false,
   "name": "@bapp/auto-api-client",
   "description": "Client to consume BAPP auto API, based on content types with type inference",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "license": "MIT",
   "homepage": "https://cbsoft.ro",
   "author": "Andrei Rădoi <andrei.radoi@cbsoft.ro>",
@@ -32,7 +32,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "generate-api-types": "npx auto-api-client https://panel.bapp.ro/api src/auto-api-generated.ts"
   },
   "devDependencies": {
     "@types/lodash": "^4.17.16",
