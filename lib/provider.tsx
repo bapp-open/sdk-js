@@ -3,7 +3,7 @@ import React, { useContext } from "react";
 import { BAPP_AUTO_API_CONFIG_CONTEXT, HookRequestConfig } from "./context";
 import { BappAutoApiUsageError } from "./errors";
 
-export type BappAutoApiConfigProviderProps = HookRequestConfig<true> & {
+export type BappAutoApiConfigProviderProps = Partial<HookRequestConfig> & {
   children?: React.ReactNode;
 };
 
