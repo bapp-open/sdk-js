@@ -31,10 +31,10 @@ export class BappAutoApi {
     const { filter, config, axiosConfig } = options;
     const { appSlug = "account", tenantId } = config ?? {};
 
-    const headers: AxiosRequestConfig['headers'] = {
+    const headers: AxiosRequestConfig["headers"] = {
       "x-tenant-id": tenantId,
-    }
-    if (appSlug) headers['x-app-slug'] = appSlug
+    };
+    if (appSlug) headers["x-app-slug"] = appSlug;
 
     const requestConfig = mergeConfigs(axiosConfig, {
       method,

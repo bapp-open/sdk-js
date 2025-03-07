@@ -7,11 +7,11 @@ import BappAutoApi from "./service";
 export type HookRequestConfig<TRequired extends boolean = false> = Config &
   (TRequired extends true
     ? {
-      bappAutoApi: BappAutoApi;
-    }
+        bappAutoApi: BappAutoApi;
+      }
     : {
-      bappAutoApi?: BappAutoApi;
-    });
+        bappAutoApi?: BappAutoApi;
+      });
 
 export const BAPP_AUTO_API_CONFIG_CONTEXT = createContext<
   Config & { bappAutoApi?: BappAutoApi }

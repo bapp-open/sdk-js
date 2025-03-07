@@ -33,12 +33,20 @@ export const getQueryKey = (
   let queryKey: unknown[] = ["_bappAutoApi"];
 
   if (useTenant && config.tenantId)
-    queryKey = [...queryKey, "t", config.tenantId?.toString()?.toLowerCase() ?? config.tenantId];
+    queryKey = [
+      ...queryKey,
+      "t",
+      config.tenantId?.toString()?.toLowerCase() ?? config.tenantId,
+    ];
   if (useAppSlug) queryKey = [...queryKey, "a", config.appSlug.toLowerCase()];
 
   queryKey = [...queryKey, ...extraParts];
 
-  if (useFilter && filter != null && Object.keys(filter).length)
+  if (
+    useFilter &&
+    filter != null &&
+    Object.keys(filter).filter((key) => filter[key] !== undefined).length
+  )
     queryKey = [...queryKey, filter];
 
   return queryKey;
@@ -52,8 +60,8 @@ export const getQueryFn = <
   ...args: Parameters<TFunc>
 ): QueryFunction<TData, QueryKey, unknown> => {
   const options = args.at(-1) as QueryRequestOptions;
-  const { config } = options
-  const { bappAutoApi } = config
+  const { config } = options;
+  const { bappAutoApi } = config;
 
   return ({ signal, pageParam }) => {
     const configOverrides: RequestOptions = {
@@ -104,7 +112,7 @@ export const getAppQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["a", appSlug.toLowerCase(), 'app'], {
+    queryKey: getQueryKey(["a", appSlug.toLowerCase(), "app"], {
       options,
       useAppSlug: false,
     }),
@@ -122,9 +130,12 @@ export const getEntityListIntrospectQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["ct", contentType.toLowerCase(), "list-introspect"], {
-      options,
-    }),
+    queryKey: getQueryKey(
+      ["ct", contentType.toLowerCase(), "list-introspect"],
+      {
+        options,
+      }
+    ),
     queryFn: getQueryFn(
       bappAutoApi.getEntityListIntrospect,
       contentType,
@@ -142,8 +153,8 @@ export const getEntityDetailIntrospectQueryOptions = <TData = any>(
     config: { bappAutoApi },
   } = options;
 
-  const queryKeyExtra = ["ct", contentType.toLowerCase(), "detail-introspect"]
-  if (pk) queryKeyExtra.push(pk)
+  const queryKeyExtra = ["ct", contentType.toLowerCase(), "detail-introspect"];
+  if (pk) queryKeyExtra.push(pk);
 
   return queryOptions<TData>({
     queryKey: getQueryKey(queryKeyExtra, {
