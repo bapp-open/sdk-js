@@ -74,12 +74,7 @@ export const getQueryFn = <
     return func.call(
       bappAutoApi,
       ...args.slice(0, -1),
-      mergeConfigs(options, {
-        filter: {
-          page: pageParam,
-        },
-        axiosConfig: { signal },
-      })
+      mergeConfigs(options, configOverrides)
     );
   };
 };
