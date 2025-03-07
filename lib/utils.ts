@@ -7,7 +7,7 @@ const mergeCustomizer = (_destValue: unknown, srcValue: unknown) => {
 export const mergeConfigs = <TDestination, TSource = Partial<TDestination>>(
   destination: TDestination,
   source: TSource
-) => mergeWith(destination, source, mergeCustomizer);
+) => mergeWith({ ...destination }, source, mergeCustomizer);
 
 export const getPageParam = (url: string) => {
   const pageQueryParam = new URL(url).searchParams.get("page");
