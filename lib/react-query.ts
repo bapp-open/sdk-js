@@ -314,7 +314,7 @@ export const getWidgetRenderQueryOptions = <TData = any>(
   } = options;
 
   return queryOptions<TData>({
-    queryKey: getQueryKey(["widget", "render", code.toLowerCase()], {
+    queryKey: getQueryKey(["widget", "render", code.toLowerCase(), payload], {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.renderWidget, code, payload, options),
