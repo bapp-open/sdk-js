@@ -1,3 +1,4 @@
+// TODO: Add payloadQuerykey option, true to add entire payload or array of keys to add to queryKey
 import {
   infiniteQueryOptions,
   QueryFunction,
@@ -259,8 +260,11 @@ export const getTaskRunQueryOptions = <TData = any>(
     config: { bappAutoApi },
   } = options;
 
+  const extraParts: unknown[] = ["task", "run", code.toLowerCase()];
+  if (payload != null && Object.keys(payload).length) extraParts.push(payload);
+
   return queryOptions<TData>({
-    queryKey: getQueryKey(["task", "run", code.toLowerCase()], {
+    queryKey: getQueryKey(extraParts, {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.runTask, code, payload, options),
@@ -308,8 +312,11 @@ export const getWidgetRenderQueryOptions = <TData = any>(
     config: { bappAutoApi },
   } = options;
 
+  const extraParts: unknown[] = ["widget", "render", code.toLowerCase()];
+  if (payload != null && Object.keys(payload).length) extraParts.push(payload);
+
   return queryOptions<TData>({
-    queryKey: getQueryKey(["widget", "render", code.toLowerCase(), payload], {
+    queryKey: getQueryKey(extraParts, {
       options,
     }),
     queryFn: getQueryFn(bappAutoApi.renderWidget, code, payload, options),
