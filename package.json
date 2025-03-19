@@ -17,11 +17,13 @@
   "type": "module",
   "module": "./dist/lib/index.js",
   "types": "./dist/index.d.ts",
+  "main": "./dist/lib/index.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/lib/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": "./bin/index.mjs",
   "files": [
