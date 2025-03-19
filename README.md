@@ -13,21 +13,21 @@ Generic API to request data from and trigger actions in the Bapp API.
 Install the package using one of the following commands:
 
 ```sh
-npm install @bapp/auto-api-client axios
+npm i @bapp/auto-api-client axios
 
 yarn add @bapp/auto-api-client axios
 
-pnpm add @bapp/auto-api-client axios
+pnpm i @bapp/auto-api-client axios
 ```
 
 Optionally, install `@tanstack/react-query` for query option getters:
 
 ```sh
-npm install @tanstack/react-query
+npm i @tanstack/react-query
 
 yarn add @tanstack/react-query
 
-pnpm add @tanstack/react-query
+pnpm i @tanstack/react-query
 ```
 
 ## Types
@@ -39,6 +39,10 @@ Use it by running:
 
 ```sh
 npx auto-api-client <API_HOST> <path/to/generated/file.ts>
+
+yarn auto-api-client <API_HOST> <path/to/generated/file.ts>
+
+pnpm auto-api-client <API_HOST> <path/to/generated/file.ts>
 ```
 
 **Example:** `npx auto-api-client https://panel.bapp.ro/api src/auto-api-generated.ts`
@@ -123,7 +127,7 @@ getWidgetRenderQueryOptions|`(code, payload, options) => QueryOptions`
 ## Using another host
 
 ```js
-import axios as _axios from "axios";
+import _axios from "axios";
 
 const axios = _axios.create({ baseURL: /* API Host here */ });
 const bappAutoApi = new BappAutoApi({ axiosInstance: axios });
@@ -136,7 +140,7 @@ Authentication can be done through axios options or interceptors.
 ### Using axios initial options
 
 ```js
-import axios as _axios from "axios";
+import _axios from "axios";
 
 const axios = _axios.create({ baseURL: /* API Host here */, headers: {
   Authorization: `Token ${/* Static token here */}`
