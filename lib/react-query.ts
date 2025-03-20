@@ -31,6 +31,7 @@ export const getQueryKey = (
     useFilter = true,
   } = options;
   const { filter, config } = queryRequestOptions;
+  const { appSlug = "account" } = config;
   let queryKey: unknown[] = ["_bappAutoApi"];
 
   if (useTenant && config.tenantId)
@@ -39,7 +40,7 @@ export const getQueryKey = (
       "t",
       config.tenantId?.toString()?.toLowerCase() ?? config.tenantId,
     ];
-  if (useAppSlug) queryKey = [...queryKey, "a", config.appSlug.toLowerCase()];
+  if (useAppSlug) queryKey = [...queryKey, "a", appSlug.toLowerCase()];
 
   queryKey = [...queryKey, ...extraParts];
 

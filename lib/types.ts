@@ -22,7 +22,7 @@ export type RegisteredMapping = Register extends {
   : DefaultMapping;
 
 export type Config = {
-  appSlug: string;
+  appSlug?: string;
   tenantId?: string;
 };
 
