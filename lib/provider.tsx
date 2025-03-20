@@ -24,8 +24,8 @@ export const BappAutoApiConfigProvider = (
     );
 
   return (
-    <BAPP_AUTO_API_CONFIG_CONTEXT value={newConfig}>
+    <BAPP_AUTO_API_CONFIG_CONTEXT.Provider value={newConfig}>
       {children}
-    </BAPP_AUTO_API_CONFIG_CONTEXT>
+    </BAPP_AUTO_API_CONFIG_CONTEXT.Provider>
   );
 };
