@@ -226,3 +226,95 @@ const listQuery = useQuery({
   // Other query options
 );
 ```
+
+## Signed embeds (server)
+
+BAPP can open a page of your platform in a dialog (an iframe) and hand it a
+short-lived signed token: a JWT with `typ` `bapp-embed+jwt`, signed with ES256,
+valid for at most 5 minutes. Verify it **on your server only**, with the
+`@bapp/auto-api-client/server` entry (WebCrypto and `fetch`, Node 20+ or any runtime
+that has both). The `/server` and `/browser` entries have no dependencies: they
+do not need `axios`, `react` or `@tanstack/react-query`.
+
+```typescript
+import { ANY_TENANT, EmbedVerifyError, verifyEmbedToken } from "@bapp/auto-api-client/server";
+
+try {
+  const claims = await verifyEmbedToken(token, {
+    audience: "https://editor.exemplu.ro", // your origin: https://host[:port]
+    tenants: ["42"],                       // or ANY_TENANT, said explicitly
+    issuer: "https://exemplu.ro/api",      // the API address of the project you serve
+    onJti: (jti, exp) => rememberOnce(jti, exp), // false = already used
+  });
+  // claims.tenant, claims.sub, claims.email, claims.emailVerified,
+  // claims.data, claims.jti, claims.exp
+} catch (err) {
+  if (err instanceof EmbedVerifyError) console.warn("refused:", err.code);
+  else throw err;
+}
+```
+
+- `issuer` defaults to `DEFAULT_ISSUER` (`https://panel.bapp.ro/api`, exported by
+  `@bapp/auto-api-client/server`); give it explicitly as the API address of the
+  project you serve.
+- The keys come only from `{issuer}/.well-known/jwks.json` (cached for 5 minutes;
+  an unknown `kid` refetches at most once a minute). The `jku`, `x5u`, `jwk` and
+  `x5c` headers of the token are ignored, and so is its `iss` as a key address.
+- `tenants` is required: an array of tenant ids (strings), or `ANY_TENANT` to
+  accept any. An empty array accepts none; a plain string is a `TypeError`.
+- Errors are `EmbedVerifyError` with a `code`: `malformed`, `unsupported_alg`,
+  `bad_typ`, `unknown_kid`, `bad_signature`, `expired`, `not_yet_valid`,
+  `bad_issuer`, `bad_audience`, `bad_tenant`, `replayed`, `jwks_unavailable`.
+
+Rules:
+
+1. `data` is what a flow of company `tenant` said, nothing more.
+2. Identify people by (`iss`, `tenant`, `sub`), never by email. An email with `email_verified: false` proves nothing.
+3. Exchange the token at once for your own session; do not store or reuse it.
+   Use `onJti` to refuse a second use of the same token.
+
+## Flow webhooks
+
+A BAPP flow can start from a webhook. The address and the secret come from BAPP
+("Show webhook secret"). `sendFlowWebhook` signs the body byte for byte
+(HMAC-SHA256 with the `X-Bapp-Timestamp`, `X-Bapp-Idempotency-Key` and
+`X-Bapp-Signature` headers) and posts exactly those bytes:
+
+```typescript
+import { sendFlowWebhook, signFlowWebhook } from "@bapp/auto-api-client/server";
+
+const body = JSON.stringify({ order: "1001", status: "done" });
+const result = await sendFlowWebhook(
+  "https://exemplu.ro/api/flow-hook/<tenant>/<flow>/",
+  secret,
+  body,
+);
+// result.status, result.body (decoded JSON or null), result.idempotencyKey
+
+// Or only the headers, to send the body yourself:
+const headers = await signFlowWebhook(secret, body);
+```
+
+- No API credentials are sent (no `Authorization`, no cookies, no tenant or app
+  headers): the signature is the only authentication.
+- Retries (transport errors, 429, 500, 502, 503, 504) keep the same idempotency
+  key, so the flow runs once; pass `idempotencyKey` to retry the same event later.
+- An address received through `data` is used only if it is on the host of `iss`.
+
+## In the iframe (browser)
+
+The `@bapp/auto-api-client/browser` entry has no verification at all: the page reads
+the token and sends it to the server of your platform, which verifies it.
+
+```typescript
+import { readTokenFromLocation, requestClose } from "@bapp/auto-api-client/browser";
+
+// Reads ?session=… or #session=… and removes it from the address bar.
+const token = readTokenFromLocation();
+if (token) {
+  await fetch("/bapp/session", { method: "POST", body: token }); // your server verifies it
+}
+
+// When the work is done, ask BAPP to close the dialog and reload its data.
+requestClose({ refresh: true });
+```

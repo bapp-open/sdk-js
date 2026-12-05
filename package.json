@@ -2,9 +2,13 @@
   "private": false,
   "name": "@bapp/auto-api-client",
   "description": "Client to consume BAPP auto API, based on content types with type inference",
-  "version": "2.0.13",
+  "version": "2.1.0",
   "license": "MIT",
   "homepage": "https://cbsoft.ro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bapp-open/sdk-js.git"
+  },
   "author": "Andrei Rădoi <andrei.radoi@cbsoft.ro>",
   "keywords": [
     "bapp",
@@ -23,11 +27,20 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/lib/index.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/lib/server.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/lib/browser.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": "./bin/index.mjs",
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "scripts": {
@@ -35,6 +48,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "prepublishOnly": "pnpm build",
+    "test": "node --experimental-strip-types --test test/server.test.ts test/browser.test.ts",
     "generate-api-types": "npx auto-api-client https://panel.bapp.ro/api src/auto-api-generated.ts"
   },
   "devDependencies": {

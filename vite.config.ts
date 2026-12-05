@@ -9,7 +9,13 @@ export default defineConfig({
   build: {
     copyPublicDir: false,
     lib: {
-      entry: path.resolve(__dirname, "lib/index.ts"),
+      // An array, not an object: with preserveModules every entry keeps its
+      // path (dist/lib/index.js, dist/lib/server.js, dist/lib/browser.js).
+      entry: [
+        path.resolve(__dirname, "lib/index.ts"),
+        path.resolve(__dirname, "lib/server.ts"),
+        path.resolve(__dirname, "lib/browser.ts"),
+      ],
       formats: ["es"],
     },
     rollupOptions: {
