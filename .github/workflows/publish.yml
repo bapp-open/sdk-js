@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Nothing here pushes: keep the GitHub token out of .git/config.
+          persist-credentials: false
 
       - uses: actions/setup-node@v6
         with:
@@ -37,6 +40,12 @@ jobs:
           name="$(node -p "require('./package.json').name")"
           version="$(node -p "require('./package.json').version")"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          # A prerelease (2.2.0-beta.0) must not become what `npm install` gets.
+          case "${version}" in
+            *-*) dist_tag=next ;;
+            *) dist_tag=latest ;;
+          esac
+          echo "dist_tag=${dist_tag}" >> "$GITHUB_OUTPUT"
           if out="$(npm view "${name}@${version}" version 2> "${RUNNER_TEMP}/npm-view.err")"; then
             status=0
           else
@@ -83,5 +92,15 @@ jobs:
           npm --version
 
       - name: Publish
+        id: publish
         if: steps.check.outputs.published == 'false'
-        run: npm publish
+        env:
+          DIST_TAG: ${{ steps.check.outputs.dist_tag }}
+        run: npm publish --tag "${DIST_TAG}"
+
+      # npm reports a failed trusted-publishing exchange only in its verbose log;
+      # what the run shows is a generic E404/E401 from the registry.
+      - name: Explain a failed publish
+        if: failure() && steps.publish.outcome == 'failure'
+        run: |
+          echo "::error::npm publish failed. With E404, E401 or ENEEDAUTH, check the trusted publisher of the package on npmjs.com (organization bapp-open, repository sdk-js, workflow publish.yml; a new one expires if it has not published within 2 days), then re-run this workflow."

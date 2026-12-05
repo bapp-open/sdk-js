@@ -25,6 +25,8 @@ publish-github:
     - test
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+  # One mirror job at a time, so two pipelines never push or tag concurrently.
+  resource_group: github-mirror
   variables:
     # A shallow clone cannot be pushed.
     GIT_DEPTH: "0"
@@ -53,7 +55,13 @@ publish-github:
       chmod 600 "${HOME}/.ssh/known_hosts"
     - export GIT_SSH_COMMAND="ssh -i ${HOME}/.ssh/github_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${HOME}/.ssh/known_hosts"
     # Never forced: if GitHub's main has moved elsewhere the push is rejected and the job fails.
-    - git push "${GITHUB_REMOTE}" HEAD:refs/heads/main
+    # A pipeline for an older commit that GitHub's main already contains pushes nothing.
+    - |
+      if git fetch --quiet "${GITHUB_REMOTE}" main && git merge-base --is-ancestor HEAD FETCH_HEAD; then
+        echo "GitHub main already contains this commit; nothing to push."
+      else
+        git push "${GITHUB_REMOTE}" HEAD:refs/heads/main
+      fi
     - |
       VERSION="$(node -p "require('./package.json').version")"
       TAG="v${VERSION}"
