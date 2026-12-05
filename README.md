@@ -234,16 +234,18 @@ short-lived signed token: a JWT with `typ` `bapp-embed+jwt`, signed with ES256,
 valid for at most 5 minutes. Verify it **on your server only**, with the
 `@bapp/auto-api-client/server` entry (WebCrypto and `fetch`, Node 20+ or any runtime
 that has both). The `/server` and `/browser` entries have no dependencies: they
-do not need `axios`, `react` or `@tanstack/react-query`.
+do not need `axios`, `react` or `@tanstack/react-query`. Their types need no DOM
+library, but TypeScript finds them only with `moduleResolution` set to `bundler`,
+`node16` or `nodenext` (not the older `node` / `node10`).
 
 ```typescript
 import { ANY_TENANT, EmbedVerifyError, verifyEmbedToken } from "@bapp/auto-api-client/server";
 
 try {
   const claims = await verifyEmbedToken(token, {
-    audience: "https://editor.exemplu.ro", // your origin: https://host[:port]
-    tenants: ["42"],                       // or ANY_TENANT, said explicitly
-    issuer: "https://exemplu.ro/api",      // the API address of the project you serve
+    audience: "https://editor.example.com", // your origin: https://host[:port]
+    tenants: ["42"],                        // or ANY_TENANT, said explicitly
+    issuer: "https://bapp.example.com/api", // the API address of the project you serve
     onJti: (jti, exp) => rememberOnce(jti, exp), // false = already used
   });
   // claims.tenant, claims.sub, claims.email, claims.emailVerified,
@@ -285,7 +287,7 @@ import { sendFlowWebhook, signFlowWebhook } from "@bapp/auto-api-client/server";
 
 const body = JSON.stringify({ order: "1001", status: "done" });
 const result = await sendFlowWebhook(
-  "https://exemplu.ro/api/flow-hook/<tenant>/<flow>/",
+  "https://bapp.example.com/api/flow-hook/<tenant>/<flow>/",
   secret,
   body,
 );

@@ -13,9 +13,9 @@
  * import { verifyEmbedToken } from "@bapp/auto-api-client/server";
  *
  * const claims = await verifyEmbedToken(token, {
- *   audience: "https://editor.exemplu.ro",
+ *   audience: "https://editor.example.com",
  *   tenants: ["42"],
- *   issuer: "https://exemplu.ro/api",
+ *   issuer: "https://bapp.example.com/api",
  * });
  * claims.tenant, claims.sub, claims.data;
  * ```
@@ -68,6 +68,20 @@ export interface EmbedClaims {
   exp: number;
 }
 
+/**
+ * A public key from a JWKS document; only EC P-256 keys (`x`, `y`) are used.
+ * Declared here so that the types do not depend on the DOM library.
+ */
+export interface EmbedJwk {
+  kty?: string;
+  crv?: string;
+  x?: string;
+  y?: string;
+  kid?: string;
+  alg?: string;
+  use?: string;
+}
+
 type JsonObject = Record<string, unknown>;
 
 function isObject(value: unknown): value is JsonObject {
@@ -111,7 +125,7 @@ function randomKey(): string {
   return toHex(globalThis.crypto.getRandomValues(new Uint8Array(16)));
 }
 
-function usableKey(jwk: unknown, kid: string): jwk is JsonWebKey {
+function usableKey(jwk: unknown, kid: string): jwk is EmbedJwk {
   if (!isObject(jwk) || own(jwk, "kid") !== kid) return false;
   if (own(jwk, "kty") !== "EC" || own(jwk, "crv") !== "P-256") return false;
   if (own(jwk, "alg") !== undefined && own(jwk, "alg") !== "ES256") return false;
@@ -128,7 +142,7 @@ function usableKey(jwk: unknown, kid: string): jwk is JsonWebKey {
   return true;
 }
 
-function findKey(jwks: unknown, kid: string): JsonWebKey | null {
+function findKey(jwks: unknown, kid: string): EmbedJwk | null {
   const keys = isObject(jwks) ? own(jwks, "keys") : undefined;
   if (!Array.isArray(keys)) return null;
   for (const jwk of keys) if (usableKey(jwk, kid)) return jwk;
@@ -189,7 +203,7 @@ export class JwksCache {
   }
 
   /** The JWK for `kid` from `{issuer}/.well-known/jwks.json` (`now` in Unix seconds). */
-  async keyFor(issuer: string, kid: string, now: number): Promise<JsonWebKey> {
+  async keyFor(issuer: string, kid: string, now: number): Promise<EmbedJwk> {
     const url = stripSlashes(issuer) + JWKS_PATH;
     const entry = this.entries.get(url);
     let document: JsonObject;
@@ -221,14 +235,14 @@ export class JwksCache {
 const DEFAULT_CACHE = new JwksCache();
 
 export interface VerifyEmbedTokenOptions {
-  /** The origin of the page that received the token (`aud`), e.g. `https://editor.exemplu.ro`. */
+  /** The origin of the page that received the token (`aud`), e.g. `https://editor.example.com`. */
   audience: string;
   /** Tenant ids accepted (strings), or `ANY_TENANT`. An empty array accepts none. */
   tenants: readonly string[];
   /** The API address of the platform that signed the token (default `DEFAULT_ISSUER`). */
   issuer?: string;
   /** A JWKS document to use instead of fetching one (no network). */
-  jwks?: { keys: JsonWebKey[] };
+  jwks?: { keys: EmbedJwk[] };
   /** The JWKS cache (default: one shared per process). */
   cache?: JwksCache;
   /** Current Unix time in seconds (default: now). */
@@ -269,7 +283,7 @@ function parseToken(token: unknown): ParsedToken {
   return { header, payload, signature, signingInput: utf8.encode(`${headerB64}.${payloadB64}`) };
 }
 
-async function signatureIsValid(jwk: JsonWebKey, signature: Bytes, input: Bytes) {
+async function signatureIsValid(jwk: EmbedJwk, signature: Bytes, input: Bytes) {
   try {
     const key = await globalThis.crypto.subtle.importKey(
       "jwk",
@@ -319,7 +333,7 @@ export async function verifyEmbedToken(
   // V5
   if (signature.length !== 64) throw new EmbedVerifyError("bad_signature");
   // V6
-  let jwk: JsonWebKey;
+  let jwk: EmbedJwk;
   if (options.jwks != null) {
     const found = findKey(options.jwks, kid);
     if (found === null) throw new EmbedVerifyError("unknown_kid");
