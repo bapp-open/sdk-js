@@ -1,0 +1,71 @@
+# Tests run on every branch. On main, the commit is mirrored to the public
+# GitHub repository and tagged v<version>; the GitHub workflow
+# .github/workflows/publish.yml then publishes the new version to npm.
+# See RELEASING.md.
+
+stages:
+  - test
+  - publish
+
+test:
+  stage: test
+  image: node:24-alpine
+  rules:
+    - if: $CI_COMMIT_BRANCH
+  script:
+    - npm install -g pnpm@9.15.5
+    - pnpm install --frozen-lockfile
+    - pnpm build
+    - pnpm test
+
+publish-github:
+  stage: publish
+  image: node:24-alpine
+  needs:
+    - test
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  variables:
+    # A shallow clone cannot be pushed.
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
+    GITHUB_REMOTE: git@github.com:bapp-open/sdk-js.git
+  script:
+    - |
+      if [ -z "${GITHUB_SSH_PRIVATE_KEY_B64}" ]; then
+        echo "GITHUB_SSH_PRIVATE_KEY_B64 is empty: set it as a CI/CD variable (base64 of an SSH private key allowed to push to ${GITHUB_REMOTE})."
+        exit 1
+      fi
+    - apk add --no-cache git openssh-client
+    - git config --global --add safe.directory "${CI_PROJECT_DIR}"
+    - |
+      if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+        echo "The clone is shallow and cannot be pushed; GIT_DEPTH must be 0."
+        exit 1
+      fi
+    - |
+      umask 077
+      mkdir -p "${HOME}/.ssh"
+      printf '%s' "${GITHUB_SSH_PRIVATE_KEY_B64}" | base64 -d > "${HOME}/.ssh/github_key"
+      chmod 600 "${HOME}/.ssh/github_key"
+      # GitHub's published host key (https://api.github.com/meta).
+      echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "${HOME}/.ssh/known_hosts"
+      chmod 600 "${HOME}/.ssh/known_hosts"
+    - export GIT_SSH_COMMAND="ssh -i ${HOME}/.ssh/github_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${HOME}/.ssh/known_hosts"
+    # Never forced: if GitHub's main has moved elsewhere the push is rejected and the job fails.
+    - git push "${GITHUB_REMOTE}" HEAD:refs/heads/main
+    - |
+      VERSION="$(node -p "require('./package.json').version")"
+      TAG="v${VERSION}"
+      if git ls-remote --exit-code --tags "${GITHUB_REMOTE}" "refs/tags/${TAG}" > /dev/null; then
+        echo "Tag ${TAG} already exists on GitHub; leaving it as it is."
+      else
+        status=$?
+        if [ "${status}" -ne 2 ]; then
+          echo "Could not list the tags on GitHub (git ls-remote exited with ${status})."
+          exit 1
+        fi
+        # Never forced: an existing tag is never moved.
+        git push "${GITHUB_REMOTE}" "HEAD:refs/tags/${TAG}"
+        echo "Tagged ${TAG} on GitHub."
+      fi
